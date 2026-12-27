@@ -21,6 +21,7 @@ import { EditItemQuantityButton } from './EditItemQuantityButton'
 import { OpenCartButton } from './OpenCart'
 import { Button } from '@/components/ui/button'
 import type { Cart } from '@/payload-types'
+import { getMediaImageURL } from '@/utilities/getURL'
 
 export function CartModal() {
   const { cart }: { cart: Cart | null | undefined } = useCart()
@@ -121,7 +122,7 @@ export function CartModal() {
                                 alt={image?.alt || product?.title || ''}
                                 className="h-full w-full object-cover"
                                 height={94}
-                                src={image.url}
+                                src={getMediaImageURL(image.url)}
                                 width={94}
                               />
                             )}

@@ -3,6 +3,7 @@
 import type { StaticImageData } from 'next/image'
 
 import { cn } from '@/utilities/cn'
+import { getMediaImageURL } from '@/utilities/getURL'
 import NextImage from 'next/image'
 import React from 'react'
 
@@ -45,7 +46,7 @@ export const Image: React.FC<MediaProps> = (props) => {
     width = widthFromProps ?? fullWidth
     height = heightFromProps ?? fullHeight
     alt = altFromResource
-    src = url ?? ''
+    src = url ? getMediaImageURL(url) : ''
   }
 
   if (!src) return null
