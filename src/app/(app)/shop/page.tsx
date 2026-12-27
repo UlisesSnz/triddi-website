@@ -1,7 +1,8 @@
 import { Grid } from '@/components/Grid'
 import { ProductGridItem } from '@/components/ProductGridItem'
+import type { Product } from '@/payload-types'
 import configPromise from '@payload-config'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 import React from 'react'
 
 export const metadata = {
@@ -16,8 +17,40 @@ type Props = {
 }
 
 export default async function ShopPage({ searchParams }: Props) {
-  const { q: searchValue, sort, category } = await searchParams
+  const { q, sort, category } = await searchParams
+  const searchValue = (Array.isArray(q) ? q[0] : q)?.trim()
   const payload = await getPayload({ config: configPromise })
+  const where: Where = { _status: { equals: 'published' } }
+
+  if (searchValue) {
+    const patterns = searchValue.split(/\s+/).map((word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`)
+    // Lexical descriptions are JSONB. Match the text nodes before applying Payload's access rules.
+    const { rows } = await payload.db.pool.query<Pick<Product, 'id'>>(
+      `
+        select id
+        from triddi.products
+        where _status = 'published'
+          and (
+            title ilike all ($1::text[])
+            or (
+              select string_agg(node.value #>> '{}', ' ')
+              from jsonb_path_query(
+                description,
+                'strict $.root.**.text ? (@.type() == "string")',
+                '{}'::jsonb,
+                true
+              ) as node(value)
+            ) ilike all ($1::text[])
+          )
+      `,
+      [patterns],
+    )
+    where.id = { in: rows.map(({ id }) => id) }
+  }
+
+  if (category) {
+    where.categories = { contains: category }
+  }
 
   const products = await payload.find({
     collection: 'products',
@@ -31,46 +64,7 @@ export default async function ShopPage({ searchParams }: Props) {
       priceInUSD: true,
     },
     ...(sort ? { sort } : { sort: 'title' }),
-    ...(searchValue || category
-      ? {
-          where: {
-            and: [
-              {
-                _status: {
-                  equals: 'published',
-                },
-              },
-              ...(searchValue
-                ? [
-                    {
-                      or: [
-                        {
-                          title: {
-                            like: searchValue,
-                          },
-                        },
-                        {
-                          description: {
-                            like: searchValue,
-                          },
-                        },
-                      ],
-                    },
-                  ]
-                : []),
-              ...(category
-                ? [
-                    {
-                      categories: {
-                        contains: category,
-                      },
-                    },
-                  ]
-                : []),
-            ],
-          },
-        }
-      : {}),
+    where,
   })
 
   const resultsText = products.docs.length > 1 ? 'results' : 'result'
