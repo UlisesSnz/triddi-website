@@ -24,6 +24,16 @@ import { plugins } from './plugins'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+const databaseConnectionString = process.env.DATABASE_URL || ''
+const supabaseCA = process.env.SUPABASE_CA_BASE64
+const databaseURL = supabaseCA && databaseConnectionString ? new URL(databaseConnectionString) : null
+
+if (databaseURL) {
+  // node-postgres replaces the TLS configuration when SSL options are present in the URL.
+  for (const option of ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert']) {
+    databaseURL.searchParams.delete(option)
+  }
+}
 
 export default buildConfig({
   admin: {
@@ -41,9 +51,12 @@ export default buildConfig({
   db: postgresAdapter({
     disableCreateDatabase: true,
     pool: {
-      connectionString: process.env.DATABASE_URL || '',
+      connectionString: databaseURL?.href ?? databaseConnectionString,
       connectionTimeoutMillis: 5000,
       max: 5,
+      ssl: supabaseCA
+        ? { ca: Buffer.from(supabaseCA, 'base64').toString('utf8'), rejectUnauthorized: true }
+        : undefined,
     },
     push: false,
     schemaName: 'triddi',

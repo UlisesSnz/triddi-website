@@ -35,6 +35,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# AWS Amplify
+/.amplify/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

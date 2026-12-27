@@ -44,6 +44,16 @@ El proyecto parte de la plantilla ecommerce de Payload 3.97.0. Usa una versión 
 
 Abre [la tienda local](http://localhost:3000) o [el panel de Payload](http://localhost:3000/admin). En un esquema nuevo, el panel te permite crear el primer administrador. El catálogo funciona con las variables de Stripe vacías. Configúralas al habilitar el checkout.
 
+## Vista previa en AWS Amplify
+
+Amplify Gen 3 usa `amplify.jsonc` para compilar la tienda y las rutas de servidor de Payload. La URL estable de `preview` se configura en `NEXT_PUBLIC_SERVER_URL` y `PAYLOAD_PUBLIC_SERVER_URL` y se añade a los orígenes permitidos por el CORS del bucket privado de R2.
+
+Guarda `DATABASE_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `PAYLOAD_SECRET` y `PREVIEW_SECRET` como secretos de `preview`. Configura `SUPABASE_CA_BASE64` con el certificado raíz oficial de Supabase codificado en base64 para verificar TLS durante la compilación y la ejecución. Configura también `R2_BUCKET` y `R2_ENDPOINT` para el adaptador de Payload. [Secretos de Amplify](https://docs.aws.amazon.com/amplify/latest/userguide/environment-secrets.html) · [Certificado de Supabase](https://supabase.com/docs/guides/database/psql)
+
+```sh
+aws amplifygen3 deploy --env preview --region us-east-2
+```
+
 ## How it works
 
 The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
